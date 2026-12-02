@@ -1,0 +1,35 @@
+{
+	"schemaVersion": 1,
+	"id": "linguacraft",
+	"version": "${version}",
+	"name": "LinguaCraft",
+	"description": "Learn a language while you play: see the names of blocks, items and mobs in a second language.",
+	"authors": [
+		"Krasi"
+	],
+	"license": "MIT",
+	"icon": "assets/linguacraft/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"com.linguacraft.LinguaCraftClient"
+		],
+		"jade": [
+			"com.linguacraft.compat.jade.LinguaCraftJadePlugin"
+		],
+		"modmenu": [
+			"com.linguacraft.compat.modmenu.LinguaCraftModMenu"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"jade": "*",
+		"modmenu": "*",
+		"cloth-config": "*"
+	}
+}

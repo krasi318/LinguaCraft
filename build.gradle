@@ -1,0 +1,119 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	// Loom adds the Minecraft, Fabric and library repositories automatically.
+	// Optional mods (Jade, later Mod Menu and Cloth Config) come from Modrinth's Maven.
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = "Modrinth"
+				url = "https://api.modrinth.com/maven"
+			}
+		}
+		filter {
+			includeGroup "maven.modrinth"
+		}
+	}
+	// Cloth Config's small math library (Cloth bundles it inside its own jar for players).
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = "Shedaniel"
+				url = "https://maven.shedaniel.me/"
+			}
+		}
+		filter {
+			includeGroup "me.shedaniel.cloth"
+		}
+	}
+}
+
+// Automated in-game tests: ./gradlew runClientGameTest starts the game, runs src/gametest, and quits.
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "linguacraft-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+	}
+}
+
+dependencies {
+	// Versions live in gradle.properties.
+	// Minecraft 26.x is unobfuscated, so there is no "mappings" line: the code uses Mojang's own names.
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Jade is optional: compiled against, never required. Players without Jade never load the Jade classes.
+	compileOnly "maven.modrinth:jade:${project.jade_version}"
+	// Run the dev game with Jade installed: ./gradlew runClient -PwithJade
+	if (providers.gradleProperty("withJade").isPresent()) {
+		localRuntime "maven.modrinth:jade:${project.jade_version}"
+	}
+
+	// Mod Menu + Cloth Config are optional too: together they give the in-game settings screen.
+	compileOnly "maven.modrinth:modmenu:${project.modmenu_version}"
+	compileOnly "maven.modrinth:cloth-config:${project.cloth_config_version}"
+	compileOnly "me.shedaniel.cloth:basic-math:0.6.1"
+	// Run the dev game with both installed: ./gradlew runClient -PwithSettings
+	if (providers.gradleProperty("withSettings").isPresent()) {
+		localRuntime "maven.modrinth:modmenu:${project.modmenu_version}"
+		localRuntime "maven.modrinth:cloth-config:${project.cloth_config_version}"
+	}
+	// Mod Menu alone, to check the game copes without Cloth Config: ./gradlew runClient -PwithModMenu
+	if (providers.gradleProperty("withModMenu").isPresent()) {
+		localRuntime "maven.modrinth:modmenu:${project.modmenu_version}"
+	}
+	// The game tests drive the settings screen when Cloth Config is there.
+	gametestCompileOnly "maven.modrinth:modmenu:${project.modmenu_version}"
+	gametestCompileOnly "maven.modrinth:cloth-config:${project.cloth_config_version}"
+	gametestCompileOnly "me.shedaniel.cloth:basic-math:0.6.1"
+
+	// Plain unit tests (no game needed): ./gradlew test
+	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+	useJUnitPlatform()
+	testLogging {
+		events "passed", "skipped", "failed"
+		showStandardStreams = true
+	}
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = "UTF-8"
+	it.options.release = 25
+}
+
+jar {
+	// Ship the licence inside the mod jar.
+	from("LICENSE") {
+		rename { "LICENSE_linguacraft" }
+	}
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
